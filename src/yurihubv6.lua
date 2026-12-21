@@ -81,7 +81,6 @@ screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 50
 screenGui.Parent = playerGui
 
--- Controle global de ciclo de vida / Self-Destroy
 local destroyed = false
 local connections = {}
 local function trackConn(conn)
@@ -89,7 +88,6 @@ local function trackConn(conn)
 	return conn
 end
 
--- Som sutil opcional
 local soundEnabled = true
 local clickSound = Instance.new("Sound")
 clickSound.SoundId = "rbxassetid://9118823101"
@@ -101,7 +99,6 @@ local function playClick()
 	pcall(function() clickSound:Play() end)
 end
 
--- Logs
 local logHistory = {}
 local logLabels = {}
 local function pushLog(msg)
@@ -113,7 +110,6 @@ local function pushLog(msg)
 	end
 end
 
--- Toast notifications
 local notifyHolder = Instance.new("Frame")
 notifyHolder.Size = UDim2.new(0, 300, 1, -24)
 notifyHolder.Position = UDim2.new(1, -314, 0, 12)
@@ -380,6 +376,7 @@ local freeCamSpeed = 48
 local savedCheckpoints = {}
 local origLighting = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, GlobalShadows = Lighting.GlobalShadows, ClockTime = Lighting.ClockTime }
 local cartoonCtrl = nil
+local cartoonWindow = nil
 
 local function setNoclip(on)
 	if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
@@ -493,11 +490,11 @@ local function triggerR6Emote(emoteName)
 		elseif emoteName == "laugh" then
 			for i = 1, 4 do
 				local s = (i % 2 == 0) and 1 or -1
-				local tw = TweenService:Create(torso:FindFirstChild("Neck") or rSh, TweenInfo.new(0.14), { C0 = (torso:FindFirstChild("Neck") and torso.Neck.C0 or bRSh) * CFrame.Angles(math.rad(14 * s), 0, 0) })
+				local neck = torso:FindFirstChild("Neck")
+				local tw = TweenService:Create(neck or rSh, TweenInfo.new(0.14), { C0 = (neck and neck.C0 or bRSh) * CFrame.Angles(math.rad(14 * s), 0, 0) })
 				tw:Play(); tw.Completed:Wait()
 			end
 		else
-			-- dance / dance2 / dance3
 			for i = 1, 6 do
 				local s = (i % 2 == 0) and 1 or -1
 				TweenService:Create(lSh, TweenInfo.new(0.22), { C0 = bLSh * CFrame.Angles(math.rad(-65 * s), 0, math.rad(-25)) }):Play()
@@ -524,6 +521,7 @@ local function selfDestroyHub()
 	if antiAfkConn then antiAfkConn:Disconnect(); antiAfkConn = nil end
 	if freeCamConn then freeCamConn:Disconnect(); freeCamConn = nil end
 	if cartoonCtrl and cartoonCtrl.destroy then pcall(cartoonCtrl.destroy) end
+	if cartoonWindow and cartoonWindow.Parent then cartoonWindow:Destroy() end
 	HubESP.playersEnabled = false; HubESP.namesEnabled = false; HubESP:clear()
 	clearHubWorkspaceVisuals()
 	Lighting.Ambient = origLighting.Ambient; Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
@@ -754,49 +752,167 @@ addButton(movimento, "TP Checkpoint A", "Ir A", function() local r = player.Char
 addButton(movimento, "Salvar Checkpoint B", "Salvar B", function() local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if r then savedCheckpoints.B = r.CFrame; notify("Checkpoint B salvo!") end end)
 addButton(movimento, "TP Checkpoint B", "Ir B", function() local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if r and savedCheckpoints.B then r.CFrame = savedCheckpoints.B; notify("TP B!") else notify("Salve B primeiro") end end)
 
-local cartoonFallPage = createPage("CartoonFall")
+-- Janela flutuante fora da hub: Cartoon Fall R6
+cartoonWindow = Instance.new("Frame")
+cartoonWindow.Name = "YuriHub_CartoonWindow"
+cartoonWindow.Size = UDim2.new(0, 310, 0, 236)
+cartoonWindow.Position = UDim2.new(0.5, 165, 0.5, -118)
+cartoonWindow.BackgroundColor3 = activeTheme.bg
+cartoonWindow.BorderSizePixel = 0
+cartoonWindow.Active = true
+cartoonWindow.Draggable = true
+cartoonWindow.Visible = false
+cartoonWindow.Parent = screenGui
+Instance.new("UICorner", cartoonWindow).CornerRadius = UDim.new(0, 12)
+registerTheme("bg", cartoonWindow, "BackgroundColor3")
+
+local cwStroke = Instance.new("UIStroke", cartoonWindow)
+cwStroke.Color = activeTheme.accent
+cwStroke.Thickness = 1.4
+registerTheme("accent", cwStroke, "Color")
+
+local cwTop = Instance.new("Frame")
+cwTop.Size = UDim2.new(1, 0, 0, 38)
+cwTop.BackgroundColor3 = activeTheme.top
+cwTop.BorderSizePixel = 0
+cwTop.Parent = cartoonWindow
+Instance.new("UICorner", cwTop).CornerRadius = UDim.new(0, 12)
+registerTheme("top", cwTop, "BackgroundColor3")
+
+local cwTitle = Instance.new("TextLabel")
+cwTitle.Size = UDim2.new(1, -84, 1, 0)
+cwTitle.Position = UDim2.new(0, 12, 0, 0)
+cwTitle.BackgroundTransparency = 1
+cwTitle.Text = "Cartoon Fall R6"
+cwTitle.TextColor3 = Color3.fromRGB(247, 238, 255)
+cwTitle.Font = Enum.Font.GothamBold
+cwTitle.TextSize = 13
+cwTitle.TextXAlignment = Enum.TextXAlignment.Left
+cwTitle.Parent = cwTop
+
+local cwMin = Instance.new("TextButton")
+cwMin.Size = UDim2.new(0, 26, 0, 26)
+cwMin.Position = UDim2.new(1, -62, 0.5, -13)
+cwMin.BackgroundColor3 = activeTheme.accentStrong
+cwMin.Text = "-"
+cwMin.TextColor3 = Color3.fromRGB(255, 255, 255)
+cwMin.Font = Enum.Font.GothamBold
+cwMin.TextSize = 15
+cwMin.Parent = cwTop
+Instance.new("UICorner", cwMin).CornerRadius = UDim.new(0, 6)
+
+local cwClose = Instance.new("TextButton")
+cwClose.Size = UDim2.new(0, 26, 0, 26)
+cwClose.Position = UDim2.new(1, -32, 0.5, -13)
+cwClose.BackgroundColor3 = Color3.fromRGB(139, 44, 118)
+cwClose.Text = "X"
+cwClose.TextColor3 = Color3.fromRGB(255, 255, 255)
+cwClose.Font = Enum.Font.GothamBold
+cwClose.TextSize = 12
+cwClose.Parent = cwTop
+Instance.new("UICorner", cwClose).CornerRadius = UDim.new(0, 6)
+
+local cwBody = Instance.new("Frame")
+cwBody.Size = UDim2.new(1, -16, 1, -50)
+cwBody.Position = UDim2.new(0, 8, 0, 44)
+cwBody.BackgroundTransparency = 1
+cwBody.Parent = cartoonWindow
+Instance.new("UIListLayout", cwBody).Padding = UDim.new(0, 7)
+
 local function ensureCartoonController()
 	if cartoonCtrl then return cartoonCtrl end
-	local ok, mod = pcall(function() return loadstring(game:HttpGet(CARTOON_FALL_URL .. "?t=" .. tostring(os.time())))() end)
+	local ok, mod = pcall(function()
+		return loadstring(game:HttpGet(CARTOON_FALL_URL .. "?t=" .. tostring(os.time())))()
+	end)
 	if ok and type(mod) == "table" and mod.createController then
-		cartoonCtrl = mod.createController({ intensity = 1.15 })
+		cartoonCtrl = mod.createController({ intensity = 1.15, floorSpan = 2048, floorThickness = 0.8 })
 	else
-		notify("R6CartoonFall.lua nao encontrado no GitHub (usando fallback local)")
+		local airFloor = nil
+		local function clearFloor()
+			if airFloor and airFloor.Parent then airFloor:Destroy() end
+			airFloor = nil
+		end
 		cartoonCtrl = {
 			setWalkOnAir = function(on)
-				clearHubWorkspaceVisuals()
-				if on and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-					local root = player.Character.HumanoidRootPart
-					local p = Instance.new("Part"); p.Name = "YuriHub_CartoonAirFloor"; p.Size = Vector3.new(7, 0.6, 7); p.Anchored = true; p.Transparency = 1
-					p.CFrame = CFrame.new(root.Position.X, root.Position.Y - 3.3, root.Position.Z); p.Parent = workspace
+				clearFloor()
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if on and root then
+					local p = Instance.new("Part")
+					p.Name = "YuriHub_CartoonAirFloor"
+					p.Size = Vector3.new(2048, 0.8, 2048)
+					p.Anchored = true
+					p.Transparency = 1
+					p.CFrame = CFrame.new(root.Position.X, root.Position.Y - 3.3, root.Position.Z)
+					p.Parent = workspace
+					airFloor = p
 				end
 			end,
 			setAnimEnabled = function() end,
 			wave = function() triggerR6Emote("wave") end,
-			destroy = function() clearHubWorkspaceVisuals() end,
+			destroy = function() clearFloor() end,
 		}
 	end
 	return cartoonCtrl
 end
 
-addButton(cartoonFallPage, "Voltar para Visual", "<- Voltar", function() for k, p in pairs(pages) do p.Visible = (k == "Visual") end end)
-addSection(cartoonFallPage, "Cartoon Fall R6 • Controles")
-addToggle(cartoonFallPage, "Andar no ar (desliga p/ cair)", false, function(on)
-	local ctrl = ensureCartoonController()
-	ctrl.setWalkOnAir(on)
-	notify(on and "Andando no ar! Desligue para cair." or "Caindo com Cartoon Fall!")
+local airOn = false
+local animOn = false
+
+local function makeCwBtn(text, onClick)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 36)
+	b.BackgroundColor3 = activeTheme.row
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(245, 235, 255)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 12
+	b.Parent = cwBody
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+	registerTheme("row", b, "BackgroundColor3")
+	b.MouseButton1Click:Connect(function() playClick(); onClick(b) end)
+	return b
+end
+
+local airBtn = makeCwBtn("Andar no ar (2048x2048): OFF", function(btn)
+	airOn = not airOn
+	ensureCartoonController().setWalkOnAir(airOn)
+	btn.Text = airOn and "Andar no ar (2048x2048): ON" or "Andar no ar (2048x2048): OFF"
+	notify(airOn and "Plataforma gigante ativa!" or "Plataforma removida: caindo!")
 end)
-addToggle(cartoonFallPage, "Animacao Cartoon Fall (R6)", false, function(on)
-	local ctrl = ensureCartoonController()
-	ctrl.setAnimEnabled(on)
+
+local animBtn = makeCwBtn("Animacao Cartoon Fall: OFF", function(btn)
+	animOn = not animOn
+	ensureCartoonController().setAnimEnabled(animOn)
+	btn.Text = animOn and "Animacao Cartoon Fall: ON" or "Animacao Cartoon Fall: OFF"
 end)
-addButton(cartoonFallPage, "Tchau classico R6 (/e wave)", "/e wave", function()
-	local ctrl = ensureCartoonController()
-	ctrl.wave()
+
+makeCwBtn("Tchau classico R6 (/e wave)", function()
+	ensureCartoonController().wave()
 	notify("Executando /e wave")
 end)
-addButton(cartoonFallPage, "Resetar Cartoon Fall", "Reset", function()
-	if cartoonCtrl then cartoonCtrl.setWalkOnAir(false); cartoonCtrl.setAnimEnabled(false); notify("Resetado") end
+
+makeCwBtn("Resetar tudo", function()
+	airOn = false
+	animOn = false
+	airBtn.Text = "Andar no ar (2048x2048): OFF"
+	animBtn.Text = "Animacao Cartoon Fall: OFF"
+	if cartoonCtrl then
+		cartoonCtrl.setWalkOnAir(false)
+		cartoonCtrl.setAnimEnabled(false)
+	end
+	notify("Cartoon Fall resetado")
+end)
+
+cwMin.MouseButton1Click:Connect(function()
+	playClick()
+	local collapsed = cwBody.Visible
+	cwBody.Visible = not collapsed
+	cartoonWindow.Size = collapsed and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 236)
+end)
+
+cwClose.MouseButton1Click:Connect(function()
+	playClick()
+	cartoonWindow.Visible = false
 end)
 
 local visual = createPage("Visual")
@@ -805,7 +921,12 @@ addButton(visual, "Tema: Lilas Neon", "Aplicar", function() applyTheme("lilas") 
 addButton(visual, "Tema: Cyber Roxo", "Aplicar", function() applyTheme("cyber") end)
 addButton(visual, "Tema: Dark Contraste", "Aplicar", function() applyTheme("dark") end)
 addSection(visual, "Animacoes & Emotes R6")
-addButton(visual, "Janela: Cartoon Fall", "Abrir", function() ensureCartoonController(); for k, p in pairs(pages) do p.Visible = (k == "CartoonFall") end; footer.Text = "R6 • Cartoon Fall" end)
+addButton(visual, "Janela: Cartoon Fall", "Abrir", function()
+	ensureCartoonController()
+	cwBody.Visible = true
+	cartoonWindow.Size = UDim2.new(0, 310, 0, 236)
+	cartoonWindow.Visible = true
+end)
 for _, em in ipairs({ "wave", "dance", "dance2", "dance3", "cheer", "laugh", "point" }) do
 	addButton(visual, "Emote R6: /e " .. em, "Ativar", function() triggerR6Emote(em); notify("Emote /e " .. em) end)
 end
