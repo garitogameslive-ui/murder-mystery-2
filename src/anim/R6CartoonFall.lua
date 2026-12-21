@@ -55,7 +55,6 @@ function R6CartoonFall.playWaveR6(character)
 		end)
 	end
 
-	-- Fallback visual direto no Right Shoulder R6 caso o jogo ignore /e wave
 	local char = character or (player and player.Character)
 	local torso = char and char:FindFirstChild("Torso")
 	local shoulder = torso and torso:FindFirstChild("Right Shoulder")
@@ -89,6 +88,10 @@ function R6CartoonFall.createController(opts)
 	local intensity = math.clamp(tonumber(opts.intensity) or 1.15, 0.2, 2.5)
 	local fallThreshold = tonumber(opts.fallVelocityThreshold) or -16
 
+	-- Comprimento gigante pros lados (X e Z), espessura fina no Y
+	local spanXZ = math.clamp(tonumber(opts.floorSpan) or 2048, 128, 4096)
+	local floorThickness = math.clamp(tonumber(opts.floorThickness) or 0.8, 0.2, 4)
+
 	local animEnabled = false
 	local walkOnAirEnabled = false
 	local floorY = nil
@@ -104,20 +107,28 @@ function R6CartoonFall.createController(opts)
 			airPart:Destroy()
 		end
 		airPart = nil
+		for _, obj in ipairs(workspace:GetChildren()) do
+			if obj.Name == "YuriHub_CartoonAirFloor" then
+				pcall(function() obj:Destroy() end)
+			end
+		end
 	end
 
-	local function ensureAirPart(root)
+	local function ensureAirPart()
 		if airPart and airPart.Parent then
+			airPart.Size = Vector3.new(spanXZ, floorThickness, spanXZ)
 			return airPart
 		end
 		destroyAirPart()
 		local p = Instance.new("Part")
 		p.Name = "YuriHub_CartoonAirFloor"
-		p.Size = Vector3.new(7, 0.6, 7)
+		p.Size = Vector3.new(spanXZ, floorThickness, spanXZ)
 		p.Anchored = true
 		p.CanCollide = true
 		p.Transparency = 1
 		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Parent = workspace
 		airPart = p
 		return p
@@ -191,12 +202,11 @@ function R6CartoonFall.createController(opts)
 			defaults = captureDefaults(torso)
 		end
 
-		-- Andar no ar (ativa/desativa para cair)
 		if walkOnAirEnabled then
 			if floorY == nil then
 				floorY = root.Position.Y - 3.3
 			end
-			local floor = ensureAirPart(root)
+			local floor = ensureAirPart()
 			floor.CFrame = CFrame.new(root.Position.X, floorY, root.Position.Z)
 		else
 			floorY = nil
@@ -219,7 +229,7 @@ function R6CartoonFall.createController(opts)
 				peakFallSpeed = math.abs(vy)
 				if not pausedAnimate then
 					pausedAnimate = true
-					setAnimateEnabled(char, false)
+					setAnimateEnabled(character, false)
 				end
 			else
 				peakFallSpeed = math.max(peakFallSpeed, math.abs(vy))
@@ -261,7 +271,7 @@ function R6CartoonFall.createController(opts)
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if walkOnAirEnabled and root then
 			floorY = root.Position.Y - 3.3
-			ensureAirPart(root)
+			ensureAirPart()
 		else
 			floorY = nil
 			destroyAirPart()
@@ -279,6 +289,13 @@ function R6CartoonFall.createController(opts)
 				pausedAnimate = false
 				setAnimateEnabled(char, true)
 			end
+		end
+	end
+
+	function ctrl.setFloorSpan(newSpan)
+		spanXZ = math.clamp(tonumber(newSpan) or 2048, 128, 4096)
+		if airPart and airPart.Parent then
+			airPart.Size = Vector3.new(spanXZ, floorThickness, spanXZ)
 		end
 	end
 
