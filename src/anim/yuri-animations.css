@@ -1,0 +1,40 @@
+@keyframes yuri-slop {
+  0%, 100% {
+    transform: rotate(-7deg) translateY(0) scale(1);
+  }
+  50% {
+    transform: rotate(7deg) translateY(-5px) scale(1.04);
+  }
+}
+
+@keyframes yuri-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 22px 4px rgba(168, 85, 247, 0.22);
+  }
+}
+
+@keyframes yuri-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-slop {
+  animation: yuri-slop 2.2s ease-in-out infinite;
+}
+
+.anim-glow {
+  animation: yuri-pulse-glow 2.8s ease-in-out infinite;
+}
+
+.anim-enter {
+  animation: yuri-fade-up 0.35s ease-out both;
+}
