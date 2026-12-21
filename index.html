@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yuri Hub v6 — Garito Games</title>
+  <style>
+    :root {
+      --bg: #120b1d;
+      --panel: #1d122e;
+      --card: #281940;
+      --text: #f5ecff;
+      --muted: #c4a8e6;
+      --accent: #a855f7;
+      --accent-strong: #7c3aed;
+      --border: rgba(192, 132, 252, 0.28);
+    }
+
+    body.theme-cyber {
+      --bg: #0c091a;
+      --panel: #15102c;
+      --card: #211842;
+      --accent: #d946ef;
+      --accent-strong: #9333ea;
+    }
+
+    body.theme-dark {
+      --bg: #0d0d12;
+      --panel: #16161f;
+      --card: #20202d;
+      --accent: #8b5cf6;
+      --accent-strong: #5b21b6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, rgba(168, 85, 247, 0.18), transparent 55%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 56px;
+    }
+
+    .wrap { max-width: 920px; margin: 0 auto; }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; gap: 14px; align-items: center; }
+
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 20px;
+      border: 2px solid rgba(245, 236, 255, 0.35);
+      animation: slop 2.4s ease-in-out infinite;
+    }
+
+    @keyframes slop {
+      0%, 100% { transform: rotate(-6deg) translateY(0); }
+      50% { transform: rotate(6deg) translateY(-4px); }
+    }
+
+    h1 { font-size: 1.5rem; letter-spacing: 0.2px; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+
+    .theme-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); background: var(--accent-strong); }
+
+    .grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card h2 { font-size: 1.02rem; margin-bottom: 10px; }
+    .card p { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+
+    pre {
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      color: #ebd9ff;
+    }
+
+    .copy-row { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .status { font-size: 0.82rem; color: #d8b4fe; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .device-preview {
+      margin-top: 12px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="avatar" title="rbxassetid://81069588413317">Y6</div>
+        <div>
+          <h1>NEW VERSION OF YURI HUB!!</h1>
+          <p class="sub">Version v6 Finally Available! • Repo: <strong>garitogameslive-ui/Yuri-Hub-v6</strong></p>
+        </div>
+      </div>
+      <div class="theme-bar">
+        <button type="button" onclick="setTheme('')">Lilás Neon</button>
+        <button type="button" onclick="setTheme('theme-cyber')">Cyber Roxo</button>
+        <button type="button" onclick="setTheme('theme-dark')">Dark Contraste</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Loading + Hub (Recomendado)</h2>
+        <p>Executa a tela de carregamento com TweenSlop e abre o <code>yurihubv6.lua</code>.</p>
+        <pre id="code-full">loadstring(game:HttpGet("https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-v6/main/src/LoadingScreenYuriHubV6.lua"))()</pre>
+        <div class="copy-row">
+          <button type="button" onclick="copyCode('code-full', 'st-full')">Copiar Loadstring</button>
+          <span class="status" id="st-full"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Apenas a Hub</h2>
+        <p>Abre a interface direto, sem esperar a tela de carregamento.</p>
+        <pre id="code-hub">loadstring(game:HttpGet("https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-v6/main/src/yurihubv6.lua"))()</pre>
+        <div class="copy-row">
+          <button type="button" onclick="copyCode('code-hub', 'st-hub')">Copiar Loadstring</button>
+          <span class="status" id="st-hub"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top: 14px;">
+      <h2>Detecção de Dispositivo &amp; Atalho</h2>
+      <div class="chips">
+        <button type="button" onclick="previewDevice('PC')">PC (F8)</button>
+        <button type="button" onclick="previewDevice('Tablet')">Tablet (1.22x)</button>
+        <button type="button" onclick="previewDevice('Mobile')">Mobile (1.0x)</button>
+        <button type="button" onclick="previewDevice('Outro')">Outros</button>
+      </div>
+      <div class="device-preview" id="device-box">
+        <strong>PC:</strong> Notificação "Pc Detectado Use A letra F8 para abrir a hub" • Escala 1.0x • Ícone 52x52.
+      </div>
+    </section>
+
+    <section class="card" style="margin-top: 14px;">
+      <h2>Módulos em src/games/</h2>
+      <div class="chips">
+        <span class="chip">MM2 • mm2.lua</span>
+        <span class="chip">PGY • pgy.lua</span>
+        <span class="chip">SPD • spd.lua</span>
+        <span class="chip">DRS • drs.lua</span>
+        <span class="chip">MES • mes.lua</span>
+        <span class="chip">FTAP • ftap.lua</span>
+        <span class="chip">NDS • nds.lua</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const deviceInfo = {
+      PC: '<strong>PC:</strong> Notificação "Pc Detectado Use A letra F8 para abrir a hub" • Escala 1.0x • Ícone 52x52.',
+      Tablet: '<strong>Tablet:</strong> Hub e ícone ampliados • Escala 1.22x • Ícone 68x68.',
+      Mobile: '<strong>Mobile:</strong> Modo padrão ativado • Escala 1.0x • Ícone 52x52.',
+      Outro: '<strong>Outros dispositivos:</strong> Notificação de dispositivo detectado • Ícone flutuante ativo.'
+    };
+
+    function setTheme(cls) {
+      document.body.className = cls;
+    }
+
+    function previewDevice(key) {
+      document.getElementById('device-box').innerHTML = deviceInfo[key] || deviceInfo.Outro;
+    }
+
+    async function copyCode(id, statusId) {
+      const text = document.getElementById(id).innerText;
+      const st = document.getElementById(statusId);
+      try {
+        await navigator.clipboard.writeText(text);
+        st.textContent = 'Copiado!';
+      } catch {
+        st.textContent = 'Selecione e copie manualmente.';
+      }
+      setTimeout(() => { st.textContent = ''; }, 2200);
+    }
+  </script>
+</body>
+</html>
