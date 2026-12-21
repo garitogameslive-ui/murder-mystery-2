@@ -2,167 +2,175 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local ICON_ASSET_ID = "rbxassetid://81069588413317"
-local HUB_URL = "https://raw.githubusercontent.com/SEU_USUARIO/Yuri-Hub-v6/main/src/yurihubv6.lua"
-
-local LOAD_DURATION = 4.5 -- Aumente aqui se quiser demorar ainda mais
+local HUB_URLS = {
+	"https://raw.githubusercontent.com/garitogameslive-ui/murder-mystery-2/main/src/yurihubv6.lua",
+	"https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-v6/main/src/yurihubv6.lua",
+}
+local ANIM_URLS = {
+	"https://raw.githubusercontent.com/garitogameslive-ui/murder-mystery-2/main/src/anim/HubAnimations.lua",
+	"https://raw.githubusercontent.com/garitogameslive-ui/Yuri-Hub-v6/main/src/anim/HubAnimations.lua",
+}
+local LOAD_DURATION = 2.2
 
 local player = Players.LocalPlayer
 if not player then return end
 local playerGui = player:WaitForChild("PlayerGui")
 
-local old = playerGui:FindFirstChild("LoadingScreenYuriHubV6")
-if old then old:Destroy() end
+local oldLoading = playerGui:FindFirstChild("LoadingScreenYuriHubV6")
+if oldLoading then oldLoading:Destroy() end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LoadingScreenYuriHubV6"
-gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 100
 gui.Parent = playerGui
 
 local bg = Instance.new("Frame")
 bg.Size = UDim2.fromScale(1, 1)
-bg.BackgroundColor3 = Color3.fromRGB(16, 9, 26)
+bg.BackgroundColor3 = Color3.fromRGB(17, 10, 27)
 bg.BorderSizePixel = 0
 bg.Parent = gui
 
-local card = Instance.new("Frame")
-card.Size = UDim2.new(0, 340, 0, 215)
-card.Position = UDim2.new(0.5, -170, 0.5, -107)
-card.BackgroundColor3 = Color3.fromRGB(28, 17, 44)
-card.BorderSizePixel = 0
-card.Parent = bg
-Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
-
-local stroke = Instance.new("UIStroke", card)
-stroke.Color = Color3.fromRGB(168, 85, 247)
-stroke.Thickness = 1.5
-
-local iconHolder = Instance.new("Frame")
-iconHolder.Size = UDim2.new(0, 82, 0, 82)
-iconHolder.Position = UDim2.new(0.5, -41, 0, 16)
-iconHolder.BackgroundTransparency = 1
-iconHolder.Parent = card
+local holder = Instance.new("Frame")
+holder.Size = UDim2.new(0, 110, 0, 110)
+holder.Position = UDim2.new(0.5, -55, 0.5, -75)
+holder.BackgroundTransparency = 1
+holder.Parent = bg
 
 local icon = Instance.new("ImageLabel")
-icon.Size = UDim2.fromScale(1, 1)
-icon.Position = UDim2.fromScale(0.5, 0.5)
 icon.AnchorPoint = Vector2.new(0.5, 0.5)
-icon.BackgroundColor3 = Color3.fromRGB(52, 27, 79)
+icon.Position = UDim2.fromScale(0.5, 0.5)
+icon.Size = UDim2.fromScale(1, 1)
+icon.BackgroundColor3 = Color3.fromRGB(45, 28, 66)
 icon.BorderSizePixel = 0
 icon.Image = ICON_ASSET_ID
 icon.ScaleType = Enum.ScaleType.Crop
-icon.Parent = iconHolder
+icon.Parent = holder
 Instance.new("UICorner", icon).CornerRadius = UDim.new(1, 0)
 
-local iconStroke = Instance.new("UIStroke", icon)
-iconStroke.Color = Color3.fromRGB(216, 180, 254)
-iconStroke.Thickness = 2
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -24, 0, 28)
-title.Position = UDim2.new(0, 12, 0, 108)
-title.BackgroundTransparency = 1
-title.Text = "Yuri Hub v6"
-title.TextColor3 = Color3.fromRGB(247, 238, 255)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 20
-title.Parent = card
+local stroke = Instance.new("UIStroke", icon)
+stroke.Color = Color3.fromRGB(168, 85, 247)
+stroke.Thickness = 2.5
 
 local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -24, 0, 22)
-status.Position = UDim2.new(0, 12, 0, 138)
+status.Size = UDim2.new(0, 360, 0, 36)
+status.Position = UDim2.new(0.5, -180, 0.5, 52)
 status.BackgroundTransparency = 1
-status.Text = "Conectando ao repositório..."
-status.TextColor3 = Color3.fromRGB(196, 165, 238)
-status.Font = Enum.Font.Gotham
-status.TextSize = 12
-status.Parent = card
+status.Text = "Carregando Yuri Hub v6..."
+status.TextColor3 = Color3.fromRGB(245, 235, 255)
+status.Font = Enum.Font.GothamBold
+status.TextSize = 14
+status.TextWrapped = true
+status.Parent = bg
 
 local barBg = Instance.new("Frame")
-barBg.Size = UDim2.new(1, -36, 0, 9)
-barBg.Position = UDim2.new(0, 18, 0, 174)
-barBg.BackgroundColor3 = Color3.fromRGB(48, 29, 71)
+barBg.Size = UDim2.new(0, 260, 0, 8)
+barBg.Position = UDim2.new(0.5, -130, 0.5, 94)
+barBg.BackgroundColor3 = Color3.fromRGB(33, 21, 49)
 barBg.BorderSizePixel = 0
-barBg.Parent = card
+barBg.Parent = bg
 Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
 
 local barFill = Instance.new("Frame")
 barFill.Size = UDim2.new(0, 0, 1, 0)
-barFill.BackgroundColor3 = Color3.fromRGB(192, 132, 252)
+barFill.BackgroundColor3 = Color3.fromRGB(168, 85, 247)
 barFill.BorderSizePixel = 0
 barFill.Parent = barBg
 Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
 
--- TweenSlop: balanço suave no ícone da Yuri
-local slopRunning = true
-local slopInfo = TweenInfo.new(0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local function tryFetch(urls)
+	for _, baseUrl in ipairs(urls) do
+		local ok, src = pcall(function()
+			return game:HttpGet(baseUrl .. "?t=" .. tostring(os.time()))
+		end)
+		if ok and type(src) == "string" and #src > 20 and not src:find("<!DOCTYPE html>", 1, true) then
+			return true, src, baseUrl
+		end
+	end
+	return false, "404 ou HTML retornado", ""
+end
 
+-- TweenSlop no ícone
+local running = true
 task.spawn(function()
-	while slopRunning and icon and icon.Parent do
-		local t1 = TweenService:Create(icon, slopInfo, {
-			Rotation = -11,
-			Position = UDim2.new(0.5, 0, 0.5, -5),
-			Size = UDim2.new(1.06, 0, 1.06, 0),
-		})
-		t1:Play()
-		t1.Completed:Wait()
-		if not slopRunning then break end
-
-		local t2 = TweenService:Create(icon, slopInfo, {
-			Rotation = 11,
-			Position = UDim2.new(0.5, 0, 0.5, 5),
-			Size = UDim2.new(0.96, 0, 0.96, 0),
-		})
-		t2:Play()
-		t2.Completed:Wait()
+	local okAnim, animSrc = tryFetch(ANIM_URLS)
+	if okAnim then
+		local okMod, animMod = pcall(function() return loadstring(animSrc)() end)
+		if okMod and type(animMod) == "table" and animMod.startIconSlop then
+			local stopFn = animMod.startIconSlop(icon, 0.65)
+			while running and icon.Parent do task.wait(0.1) end
+			if stopFn then pcall(stopFn) end
+			return
+		end
+	end
+	while running and icon.Parent do
+		local t1 = TweenService:Create(icon, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Rotation = -10 })
+		t1:Play(); t1.Completed:Wait()
+		if not running then break end
+		local t2 = TweenService:Create(icon, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Rotation = 10 })
+		t2:Play(); t2.Completed:Wait()
 	end
 end)
 
--- Barra + etapas de carregamento
-TweenService:Create(barFill, TweenInfo.new(LOAD_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-	Size = UDim2.new(1, 0, 1, 0),
-}):Play()
+local steps = {
+	{ 0.35, "Verificando modulos R6..." },
+	{ 0.7, "Baixando yurihubv6.lua..." },
+	{ 1.0, "Abrindo Yuri Hub v6..." },
+}
 
-task.spawn(function()
-	task.wait(LOAD_DURATION * 0.25)
-	if status.Parent then status.Text = "Verificando dispositivo e escala..." end
+for _, step in ipairs(steps) do
+	status.Text = step[2]
+	local tw = TweenService:Create(barFill, TweenInfo.new(LOAD_DURATION / #steps, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.new(step[1], 0, 1, 0),
+	})
+	tw:Play()
+	tw.Completed:Wait()
+end
 
-	task.wait(LOAD_DURATION * 0.35)
-	if status.Parent then status.Text = "Sincronizando módulos v6..." end
+local okHub, hubSrc, usedUrl = tryFetch(HUB_URLS)
+local compiledHub = nil
+local compileErr = nil
 
-	task.wait(LOAD_DURATION * 0.40)
-	if status.Parent then status.Text = "Abrindo Yuri Hub v6..." end
+if okHub then
+	compiledHub, compileErr = loadstring(hubSrc)
+end
 
-	local okHttp, src = pcall(function()
-		return game:HttpGet(HUB_URL .. "?t=" .. tostring(os.time()))
-	end)
+running = false
 
-	if okHttp and type(src) == "string" and #src > 0 then
-		local fn, err = loadstring(src)
-		if fn then
-			pcall(fn)
-		else
-			warn("LoadingScreenYuriHubV6 loadstring error:", err)
-		end
-	else
-		warn("LoadingScreenYuriHubV6 HttpGet falhou; verifique HUB_URL.")
-	end
+-- Fade-out e remoção do loading
+TweenService:Create(bg, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+TweenService:Create(status, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+TweenService:Create(barBg, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+TweenService:Create(barFill, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+TweenService:Create(icon, TweenInfo.new(0.3), { ImageTransparency = 1 }):Play()
+task.wait(0.32)
 
-	slopRunning = false
-
-	for _, obj in ipairs(gui:GetDescendants()) do
-		if obj:IsA("Frame") then
-			TweenService:Create(obj, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
-		elseif obj:IsA("TextLabel") then
-			TweenService:Create(obj, TweenInfo.new(0.45), { TextTransparency = 1 }):Play()
-		elseif obj:IsA("ImageLabel") then
-			TweenService:Create(obj, TweenInfo.new(0.45), { ImageTransparency = 1 }):Play()
-		elseif obj:IsA("UIStroke") then
-			TweenService:Create(obj, TweenInfo.new(0.45), { Transparency = 1 }):Play()
-		end
-	end
-
-	task.wait(0.5)
+if gui and gui.Parent then
 	gui:Destroy()
-end)
+end
+
+if compiledHub then
+	local okRun, runErr = pcall(compiledHub)
+	if not okRun then
+		warn("[YuriHubV6] Erro ao executar hub (" .. usedUrl .. "): " .. tostring(runErr))
+	end
+else
+	-- Fallback visual pra você ver exatamente o que falhou em vez de ficar tela vazia
+	local errGui = Instance.new("ScreenGui")
+	errGui.Name = "YuriHubV6_LoadError"
+	errGui.ResetOnSpawn = false
+	errGui.Parent = playerGui
+
+	local box = Instance.new("TextLabel")
+	box.Size = UDim2.new(0, 420, 0, 84)
+	box.Position = UDim2.new(0.5, -210, 0.5, -42)
+	box.BackgroundColor3 = Color3.fromRGB(33, 21, 49)
+	box.TextColor3 = Color3.fromRGB(247, 238, 255)
+	box.Font = Enum.Font.GothamBold
+	box.TextSize = 12
+	box.TextWrapped = true
+	box.Text = "Falha ao abrir yurihubv6.lua:\n" .. tostring(compileErr or hubSrc)
+	box.Parent = errGui
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10)
+	task.delay(6, function() if errGui.Parent then errGui:Destroy() end end)
+end
