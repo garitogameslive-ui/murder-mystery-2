@@ -15,12 +15,12 @@ local CARTOON_FALL_URL = "https://raw.githubusercontent.com/garitogameslive-ui/Y
 local HUB_TOGGLE_KEY = Enum.KeyCode.F8
 
 local GAME_MODULES = {
-	{ code = "MM2", slug = "mm2", name = "Murder Mystery 2", desc = "Funcoes, GunDrop e TP" },
+	{ code = "MM2", slug = "mm2", name = "Murder Mystery 2", desc = "Auto Farm Coins, GunDrop e TP" },
 	{ code = "PGY", slug = "pgy", name = "Piggy", desc = "Modulo src/games/pgy.lua" },
 	{ code = "SPD", slug = "spd", name = "Spider", desc = "Modulo src/games/spd.lua" },
 	{ code = "DRS", slug = "drs", name = "Doors", desc = "Modulo src/games/drs.lua" },
 	{ code = "MES", slug = "mes", name = "Meme Sea", desc = "Modulo src/games/mes.lua" },
-	{ code = "FTAP", slug = "ftap", name = "Fling Things And People", desc = "Dash, forca e ESP" },
+	{ code = "FTAP", slug = "ftap", name = "Fling Things And People", desc = "Resonance preset: Dash e Jump" },
 	{ code = "NDS", slug = "nds", name = "Natural Disaster Survival", desc = "Modulo src/games/nds.lua" },
 }
 
@@ -290,6 +290,9 @@ miniStroke.Color = activeTheme.accent
 miniStroke.Thickness = 2.4
 registerTheme("accent", miniStroke, "Color")
 
+local defaultDeviceScale = 1.0
+local isAnimatingHub = false
+
 local function clampMainFrame()
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 	local s = uiScale.Scale
@@ -303,11 +306,52 @@ local function clampMainFrame()
 end
 
 local function setHubVisible(vis)
-	if destroyed then return end
+	if destroyed or isAnimatingHub then return end
+	isAnimatingHub = true
 	playClick()
-	if vis then clampMainFrame() end
-	mainFrame.Visible = vis
-	miniIconBtn.Visible = not vis
+
+	if vis then
+		clampMainFrame()
+		mainFrame.Visible = true
+		miniIconBtn.Visible = false
+		uiScale.Scale = defaultDeviceScale * 0.86
+		mainFrame.BackgroundTransparency = 0.25
+
+		local tScale = TweenService:Create(uiScale, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = defaultDeviceScale,
+		})
+		local tBg = TweenService:Create(mainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			BackgroundTransparency = 0,
+		})
+		tScale:Play()
+		tBg:Play()
+		tScale.Completed:Wait()
+	else
+		local tScale = TweenService:Create(uiScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Scale = defaultDeviceScale * 0.82,
+		})
+		local tBg = TweenService:Create(mainFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			BackgroundTransparency = 0.35,
+		})
+		tScale:Play()
+		tBg:Play()
+		tScale.Completed:Wait()
+
+		mainFrame.Visible = false
+		mainFrame.BackgroundTransparency = 0
+		uiScale.Scale = defaultDeviceScale
+
+		miniIconBtn.Visible = true
+		miniIconBtn.ImageTransparency = 0.3
+		local origSize = miniIconBtn.Size
+		miniIconBtn.Size = UDim2.new(0, math.floor(origSize.X.Offset * 0.72), 0, math.floor(origSize.Y.Offset * 0.72))
+		TweenService:Create(miniIconBtn, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = origSize,
+			ImageTransparency = 0,
+		}):Play()
+	end
+
+	isAnimatingHub = false
 end
 
 -- ESP Global
@@ -374,9 +418,11 @@ local noclipConn, infJumpConn, antiAfkConn, freeCamConn = nil, nil, nil, nil
 local freeCamOn = false
 local freeCamSpeed = 48
 local savedCheckpoints = {}
-local origLighting = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, GlobalShadows = Lighting.GlobalShadows, ClockTime = Lighting.ClockTime }
+local origLighting = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, GlobalShadows = Lighting.GlobalShadows, ClockTime = Lighting.ClockTime, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
 local cartoonCtrl = nil
 local cartoonWindow = nil
+local explorerWindow = nil
+local toolboxWindow = nil
 
 local function setNoclip(on)
 	if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
@@ -454,19 +500,15 @@ local function sendChatEmote(cmd)
 end
 
 local function triggerR6Emote(emoteName)
-	local cmd = "/e " .. emoteName
-	sendChatEmote(cmd)
-
+	sendChatEmote("/e " .. emoteName)
 	local char = player.Character
 	local torso = char and char:FindFirstChild("Torso")
 	if not torso then return end
-
 	local rSh = torso:FindFirstChild("Right Shoulder")
 	local lSh = torso:FindFirstChild("Left Shoulder")
 	local rHip = torso:FindFirstChild("Right Hip")
 	local lHip = torso:FindFirstChild("Left Hip")
 	if not (rSh and lSh and rHip and lHip) then return end
-
 	local bRSh, bLSh, bRHip, bLHip = rSh.C0, lSh.C0, rHip.C0, lHip.C0
 	task.spawn(function()
 		if emoteName == "wave" then
@@ -481,12 +523,10 @@ local function triggerR6Emote(emoteName)
 		elseif emoteName == "cheer" then
 			local t1 = TweenService:Create(rSh, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C0 = bRSh * CFrame.Angles(math.rad(-165), 0, 0) })
 			local t2 = TweenService:Create(lSh, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C0 = bLSh * CFrame.Angles(math.rad(-165), 0, 0) })
-			t1:Play(); t2:Play(); t2.Completed:Wait()
-			task.wait(0.45)
+			t1:Play(); t2:Play(); t2.Completed:Wait(); task.wait(0.45)
 		elseif emoteName == "point" then
 			local t = TweenService:Create(rSh, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C0 = bRSh * CFrame.Angles(math.rad(-90), 0, 0) })
-			t:Play(); t.Completed:Wait()
-			task.wait(0.55)
+			t:Play(); t.Completed:Wait(); task.wait(0.55)
 		elseif emoteName == "laugh" then
 			for i = 1, 4 do
 				local s = (i % 2 == 0) and 1 or -1
@@ -522,10 +562,13 @@ local function selfDestroyHub()
 	if freeCamConn then freeCamConn:Disconnect(); freeCamConn = nil end
 	if cartoonCtrl and cartoonCtrl.destroy then pcall(cartoonCtrl.destroy) end
 	if cartoonWindow and cartoonWindow.Parent then cartoonWindow:Destroy() end
+	if explorerWindow and explorerWindow.Parent then explorerWindow:Destroy() end
+	if toolboxWindow and toolboxWindow.Parent then toolboxWindow:Destroy() end
 	HubESP.playersEnabled = false; HubESP.namesEnabled = false; HubESP:clear()
 	clearHubWorkspaceVisuals()
 	Lighting.Ambient = origLighting.Ambient; Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
 	Lighting.GlobalShadows = origLighting.GlobalShadows; Lighting.ClockTime = origLighting.ClockTime
+	Lighting.FogEnd = origLighting.FogEnd; Lighting.FogStart = origLighting.FogStart
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 		workspace.CurrentCamera.FieldOfView = 70
@@ -553,7 +596,6 @@ end
 
 local detectedDevice = detectDevice()
 local pcShortcutEnabled = false
-local defaultDeviceScale = 1.0
 
 local function applyDevicePreset()
 	if detectedDevice == "PC" then
@@ -758,93 +800,32 @@ cartoonWindow.Name = "YuriHub_CartoonWindow"
 cartoonWindow.Size = UDim2.new(0, 310, 0, 236)
 cartoonWindow.Position = UDim2.new(0.5, 165, 0.5, -118)
 cartoonWindow.BackgroundColor3 = activeTheme.bg
-cartoonWindow.BorderSizePixel = 0
-cartoonWindow.Active = true
-cartoonWindow.Draggable = true
-cartoonWindow.Visible = false
-cartoonWindow.Parent = screenGui
-Instance.new("UICorner", cartoonWindow).CornerRadius = UDim.new(0, 12)
-registerTheme("bg", cartoonWindow, "BackgroundColor3")
-
-local cwStroke = Instance.new("UIStroke", cartoonWindow)
-cwStroke.Color = activeTheme.accent
-cwStroke.Thickness = 1.4
-registerTheme("accent", cwStroke, "Color")
-
-local cwTop = Instance.new("Frame")
-cwTop.Size = UDim2.new(1, 0, 0, 38)
-cwTop.BackgroundColor3 = activeTheme.top
-cwTop.BorderSizePixel = 0
-cwTop.Parent = cartoonWindow
-Instance.new("UICorner", cwTop).CornerRadius = UDim.new(0, 12)
-registerTheme("top", cwTop, "BackgroundColor3")
-
-local cwTitle = Instance.new("TextLabel")
-cwTitle.Size = UDim2.new(1, -84, 1, 0)
-cwTitle.Position = UDim2.new(0, 12, 0, 0)
-cwTitle.BackgroundTransparency = 1
-cwTitle.Text = "Cartoon Fall R6"
-cwTitle.TextColor3 = Color3.fromRGB(247, 238, 255)
-cwTitle.Font = Enum.Font.GothamBold
-cwTitle.TextSize = 13
-cwTitle.TextXAlignment = Enum.TextXAlignment.Left
-cwTitle.Parent = cwTop
-
-local cwMin = Instance.new("TextButton")
-cwMin.Size = UDim2.new(0, 26, 0, 26)
-cwMin.Position = UDim2.new(1, -62, 0.5, -13)
-cwMin.BackgroundColor3 = activeTheme.accentStrong
-cwMin.Text = "-"
-cwMin.TextColor3 = Color3.fromRGB(255, 255, 255)
-cwMin.Font = Enum.Font.GothamBold
-cwMin.TextSize = 15
-cwMin.Parent = cwTop
-Instance.new("UICorner", cwMin).CornerRadius = UDim.new(0, 6)
-
-local cwClose = Instance.new("TextButton")
-cwClose.Size = UDim2.new(0, 26, 0, 26)
-cwClose.Position = UDim2.new(1, -32, 0.5, -13)
-cwClose.BackgroundColor3 = Color3.fromRGB(139, 44, 118)
-cwClose.Text = "X"
-cwClose.TextColor3 = Color3.fromRGB(255, 255, 255)
-cwClose.Font = Enum.Font.GothamBold
-cwClose.TextSize = 12
-cwClose.Parent = cwTop
-Instance.new("UICorner", cwClose).CornerRadius = UDim.new(0, 6)
-
-local cwBody = Instance.new("Frame")
-cwBody.Size = UDim2.new(1, -16, 1, -50)
-cwBody.Position = UDim2.new(0, 8, 0, 44)
-cwBody.BackgroundTransparency = 1
-cwBody.Parent = cartoonWindow
-Instance.new("UIListLayout", cwBody).Padding = UDim.new(0, 7)
+cartoonWindow.BorderSizePixel = 0; cartoonWindow.Active = true; cartoonWindow.Draggable = true; cartoonWindow.Visible = false; cartoonWindow.Parent = screenGui
+Instance.new("UICorner", cartoonWindow).CornerRadius = UDim.new(0, 12); registerTheme("bg", cartoonWindow, "BackgroundColor3")
+local cwStroke = Instance.new("UIStroke", cartoonWindow); cwStroke.Color = activeTheme.accent; cwStroke.Thickness = 1.4; registerTheme("accent", cwStroke, "Color")
+local cwTop = Instance.new("Frame"); cwTop.Size = UDim2.new(1, 0, 0, 38); cwTop.BackgroundColor3 = activeTheme.top; cwTop.BorderSizePixel = 0; cwTop.Parent = cartoonWindow
+Instance.new("UICorner", cwTop).CornerRadius = UDim.new(0, 12); registerTheme("top", cwTop, "BackgroundColor3")
+local cwTitle = Instance.new("TextLabel"); cwTitle.Size = UDim2.new(1, -84, 1, 0); cwTitle.Position = UDim2.new(0, 12, 0, 0); cwTitle.BackgroundTransparency = 1
+cwTitle.Text = "Cartoon Fall R6"; cwTitle.TextColor3 = Color3.fromRGB(247, 238, 255); cwTitle.Font = Enum.Font.GothamBold; cwTitle.TextSize = 13; cwTitle.TextXAlignment = Enum.TextXAlignment.Left; cwTitle.Parent = cwTop
+local cwMin = Instance.new("TextButton"); cwMin.Size = UDim2.new(0, 26, 0, 26); cwMin.Position = UDim2.new(1, -62, 0.5, -13); cwMin.BackgroundColor3 = activeTheme.accentStrong; cwMin.Text = "-"; cwMin.TextColor3 = Color3.fromRGB(255, 255, 255); cwMin.Font = Enum.Font.GothamBold; cwMin.TextSize = 15; cwMin.Parent = cwTop; Instance.new("UICorner", cwMin).CornerRadius = UDim.new(0, 6)
+local cwClose = Instance.new("TextButton"); cwClose.Size = UDim2.new(0, 26, 0, 26); cwClose.Position = UDim2.new(1, -32, 0.5, -13); cwClose.BackgroundColor3 = Color3.fromRGB(139, 44, 118); cwClose.Text = "X"; cwClose.TextColor3 = Color3.fromRGB(255, 255, 255); cwClose.Font = Enum.Font.GothamBold; cwClose.TextSize = 12; cwClose.Parent = cwTop; Instance.new("UICorner", cwClose).CornerRadius = UDim.new(0, 6)
+local cwBody = Instance.new("Frame"); cwBody.Size = UDim2.new(1, -16, 1, -50); cwBody.Position = UDim2.new(0, 8, 0, 44); cwBody.BackgroundTransparency = 1; cwBody.Parent = cartoonWindow; Instance.new("UIListLayout", cwBody).Padding = UDim.new(0, 7)
 
 local function ensureCartoonController()
 	if cartoonCtrl then return cartoonCtrl end
-	local ok, mod = pcall(function()
-		return loadstring(game:HttpGet(CARTOON_FALL_URL .. "?t=" .. tostring(os.time())))()
-	end)
+	local ok, mod = pcall(function() return loadstring(game:HttpGet(CARTOON_FALL_URL .. "?t=" .. tostring(os.time())))() end)
 	if ok and type(mod) == "table" and mod.createController then
 		cartoonCtrl = mod.createController({ intensity = 1.15, floorSpan = 2048, floorThickness = 0.8 })
 	else
 		local airFloor = nil
-		local function clearFloor()
-			if airFloor and airFloor.Parent then airFloor:Destroy() end
-			airFloor = nil
-		end
+		local function clearFloor() if airFloor and airFloor.Parent then airFloor:Destroy() end; airFloor = nil end
 		cartoonCtrl = {
 			setWalkOnAir = function(on)
 				clearFloor()
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if on and root then
-					local p = Instance.new("Part")
-					p.Name = "YuriHub_CartoonAirFloor"
-					p.Size = Vector3.new(2048, 0.8, 2048)
-					p.Anchored = true
-					p.Transparency = 1
-					p.CFrame = CFrame.new(root.Position.X, root.Position.Y - 3.3, root.Position.Z)
-					p.Parent = workspace
-					airFloor = p
+					local p = Instance.new("Part"); p.Name = "YuriHub_CartoonAirFloor"; p.Size = Vector3.new(2048, 0.8, 2048); p.Anchored = true; p.Transparency = 1
+					p.CFrame = CFrame.new(root.Position.X, root.Position.Y - 3.3, root.Position.Z); p.Parent = workspace; airFloor = p
 				end
 			end,
 			setAnimEnabled = function() end,
@@ -855,78 +836,102 @@ local function ensureCartoonController()
 	return cartoonCtrl
 end
 
-local airOn = false
-local animOn = false
-
+local airOn, animOn = false, false
 local function makeCwBtn(text, onClick)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, 0, 0, 36)
-	b.BackgroundColor3 = activeTheme.row
-	b.Text = text
-	b.TextColor3 = Color3.fromRGB(245, 235, 255)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 12
-	b.Parent = cwBody
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
-	registerTheme("row", b, "BackgroundColor3")
+	local b = Instance.new("TextButton"); b.Size = UDim2.new(1, 0, 0, 36); b.BackgroundColor3 = activeTheme.row; b.Text = text; b.TextColor3 = Color3.fromRGB(245, 235, 255); b.Font = Enum.Font.GothamBold; b.TextSize = 12; b.Parent = cwBody
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7); registerTheme("row", b, "BackgroundColor3")
 	b.MouseButton1Click:Connect(function() playClick(); onClick(b) end)
 	return b
 end
+local airBtn = makeCwBtn("Andar no ar (2048x2048): OFF", function(btn) airOn = not airOn; ensureCartoonController().setWalkOnAir(airOn); btn.Text = airOn and "Andar no ar (2048x2048): ON" or "Andar no ar (2048x2048): OFF"; notify(airOn and "Plataforma gigante ativa!" or "Plataforma removida: caindo!") end)
+local animBtn = makeCwBtn("Animacao Cartoon Fall: OFF", function(btn) animOn = not animOn; ensureCartoonController().setAnimEnabled(animOn); btn.Text = animOn and "Animacao Cartoon Fall: ON" or "Animacao Cartoon Fall: OFF" end)
+makeCwBtn("Tchau classico R6 (/e wave)", function() ensureCartoonController().wave(); notify("Executando /e wave") end)
+makeCwBtn("Resetar tudo", function() airOn = false; animOn = false; airBtn.Text = "Andar no ar (2048x2048): OFF"; animBtn.Text = "Animacao Cartoon Fall: OFF"; if cartoonCtrl then cartoonCtrl.setWalkOnAir(false); cartoonCtrl.setAnimEnabled(false) end; notify("Cartoon Fall resetado") end)
+cwMin.MouseButton1Click:Connect(function() playClick(); local c = cwBody.Visible; cwBody.Visible = not c; cartoonWindow.Size = c and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 236) end)
+cwClose.MouseButton1Click:Connect(function() playClick(); cartoonWindow.Visible = false end)
 
-local airBtn = makeCwBtn("Andar no ar (2048x2048): OFF", function(btn)
-	airOn = not airOn
-	ensureCartoonController().setWalkOnAir(airOn)
-	btn.Text = airOn and "Andar no ar (2048x2048): ON" or "Andar no ar (2048x2048): OFF"
-	notify(airOn and "Plataforma gigante ativa!" or "Plataforma removida: caindo!")
-end)
+-- Janela flutuante fora da hub: Explorer
+explorerWindow = Instance.new("Frame")
+explorerWindow.Name = "YuriHub_ExplorerWindow"
+explorerWindow.Size = UDim2.new(0, 340, 0, 360)
+explorerWindow.Position = UDim2.new(0.5, -470, 0.5, -180)
+explorerWindow.BackgroundColor3 = activeTheme.bg
+explorerWindow.BorderSizePixel = 0; explorerWindow.Active = true; explorerWindow.Draggable = true; explorerWindow.Visible = false; explorerWindow.Parent = screenGui
+Instance.new("UICorner", explorerWindow).CornerRadius = UDim.new(0, 12); registerTheme("bg", explorerWindow, "BackgroundColor3")
+local exStroke = Instance.new("UIStroke", explorerWindow); exStroke.Color = activeTheme.accent; exStroke.Thickness = 1.4; registerTheme("accent", exStroke, "Color")
+local exTop = Instance.new("Frame"); exTop.Size = UDim2.new(1, 0, 0, 38); exTop.BackgroundColor3 = activeTheme.top; exTop.BorderSizePixel = 0; exTop.Parent = explorerWindow
+Instance.new("UICorner", exTop).CornerRadius = UDim.new(0, 12); registerTheme("top", exTop, "BackgroundColor3")
+local exTitle = Instance.new("TextLabel"); exTitle.Size = UDim2.new(1, -90, 1, 0); exTitle.Position = UDim2.new(0, 12, 0, 0); exTitle.BackgroundTransparency = 1
+exTitle.Text = "Explorer"; exTitle.TextColor3 = Color3.fromRGB(247, 238, 255); exTitle.Font = Enum.Font.GothamBold; exTitle.TextSize = 13; exTitle.TextXAlignment = Enum.TextXAlignment.Left; exTitle.Parent = exTop
+local exMin = Instance.new("TextButton"); exMin.Size = UDim2.new(0, 26, 0, 26); exMin.Position = UDim2.new(1, -62, 0.5, -13); exMin.BackgroundColor3 = activeTheme.accentStrong; exMin.Text = "-"; exMin.TextColor3 = Color3.fromRGB(255, 255, 255); exMin.Font = Enum.Font.GothamBold; exMin.TextSize = 15; exMin.Parent = exTop; Instance.new("UICorner", exMin).CornerRadius = UDim.new(0, 6)
+local exClose = Instance.new("TextButton"); exClose.Size = UDim2.new(0, 26, 0, 26); exClose.Position = UDim2.new(1, -32, 0.5, -13); exClose.BackgroundColor3 = Color3.fromRGB(139, 44, 118); exClose.Text = "X"; exClose.TextColor3 = Color3.fromRGB(255, 255, 255); exClose.Font = Enum.Font.GothamBold; exClose.TextSize = 12; exClose.Parent = exTop; Instance.new("UICorner", exClose).CornerRadius = UDim.new(0, 6)
+local exPath = Instance.new("TextLabel"); exPath.Size = UDim2.new(1, -96, 0, 24); exPath.Position = UDim2.new(0, 10, 0, 44); exPath.BackgroundColor3 = activeTheme.content; exPath.Text = "  Raiz (Servicos)"; exPath.TextColor3 = activeTheme.textSoft; exPath.Font = Enum.Font.Code; exPath.TextSize = 11; exPath.TextXAlignment = Enum.TextXAlignment.Left; exPath.TextTruncate = Enum.TextTruncate.AtEnd; exPath.Parent = explorerWindow; Instance.new("UICorner", exPath).CornerRadius = UDim.new(0, 6)
+local exBackBtn = Instance.new("TextButton"); exBackBtn.Size = UDim2.new(0, 74, 0, 24); exBackBtn.Position = UDim2.new(1, -82, 0, 44); exBackBtn.BackgroundColor3 = activeTheme.accentStrong; exBackBtn.Text = "<- Voltar"; exBackBtn.TextColor3 = Color3.fromRGB(255, 255, 255); exBackBtn.Font = Enum.Font.GothamBold; exBackBtn.TextSize = 11; exBackBtn.Parent = explorerWindow; Instance.new("UICorner", exBackBtn).CornerRadius = UDim.new(0, 6)
+local exScroll = Instance.new("ScrollingFrame"); exScroll.Size = UDim2.new(1, -16, 1, -84); exScroll.Position = UDim2.new(0, 8, 0, 74); exScroll.BackgroundTransparency = 1; exScroll.BorderSizePixel = 0; exScroll.ScrollBarThickness = 4; exScroll.ScrollBarImageColor3 = activeTheme.accent; exScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y; exScroll.CanvasSize = UDim2.new(0, 0, 0, 0); exScroll.Parent = explorerWindow; Instance.new("UIListLayout", exScroll).Padding = UDim.new(0, 5)
 
-local animBtn = makeCwBtn("Animacao Cartoon Fall: OFF", function(btn)
-	animOn = not animOn
-	ensureCartoonController().setAnimEnabled(animOn)
-	btn.Text = animOn and "Animacao Cartoon Fall: ON" or "Animacao Cartoon Fall: OFF"
-end)
-
-makeCwBtn("Tchau classico R6 (/e wave)", function()
-	ensureCartoonController().wave()
-	notify("Executando /e wave")
-end)
-
-makeCwBtn("Resetar tudo", function()
-	airOn = false
-	animOn = false
-	airBtn.Text = "Andar no ar (2048x2048): OFF"
-	animBtn.Text = "Animacao Cartoon Fall: OFF"
-	if cartoonCtrl then
-		cartoonCtrl.setWalkOnAir(false)
-		cartoonCtrl.setAnimEnabled(false)
+local ROOT_SERVICES = { workspace, game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("Lighting"), game:GetService("StarterGui"), game:GetService("StarterPack"), game:GetService("SoundService"), game:GetService("Teams") }
+local currentExNode = nil
+local function renderExplorer(node)
+	currentExNode = node
+	for _, c in ipairs(exScroll:GetChildren()) do if not c:IsA("UIListLayout") then c:Destroy() end end
+	local list = node and node:GetChildren() or ROOT_SERVICES
+	exPath.Text = node and ("  " .. node:GetFullName()) or "  Raiz (Servicos)"
+	for i, inst in ipairs(list) do
+		if i > 120 then break end
+		local row = Instance.new("TextButton"); row.Size = UDim2.new(1, -4, 0, 28); row.BackgroundColor3 = activeTheme.row; row.TextColor3 = Color3.fromRGB(242, 233, 255); row.Font = Enum.Font.GothamSemibold; row.TextSize = 11; row.TextXAlignment = Enum.TextXAlignment.Left; row.TextTruncate = Enum.TextTruncate.AtEnd; row.Parent = exScroll
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+		local count = 0; pcall(function() count = #inst:GetChildren() end)
+		row.Text = string.format("  [%s] %s (%d)", inst.ClassName, inst.Name, count)
+		row.MouseButton1Click:Connect(function()
+			playClick()
+			if count > 0 then renderExplorer(inst)
+			else if type(setclipboard) == "function" then pcall(setclipboard, inst:GetFullName()) end; notify("Copiado: " .. inst:GetFullName()) end
+		end)
 	end
-	notify("Cartoon Fall resetado")
-end)
+end
+exBackBtn.MouseButton1Click:Connect(function() playClick(); if not currentExNode then return end; if currentExNode.Parent == game or currentExNode.Parent == nil then renderExplorer(nil) else renderExplorer(currentExNode.Parent) end end)
+exMin.MouseButton1Click:Connect(function() playClick(); local c = exScroll.Visible; exScroll.Visible = not c; exPath.Visible = not c; exBackBtn.Visible = not c; explorerWindow.Size = c and UDim2.new(0, 340, 0, 38) or UDim2.new(0, 340, 0, 360) end)
+exClose.MouseButton1Click:Connect(function() playClick(); explorerWindow.Visible = false end)
 
-cwMin.MouseButton1Click:Connect(function()
-	playClick()
-	local collapsed = cwBody.Visible
-	cwBody.Visible = not collapsed
-	cartoonWindow.Size = collapsed and UDim2.new(0, 310, 0, 38) or UDim2.new(0, 310, 0, 236)
-end)
+-- Janela flutuante fora da hub: Caixa de Ferramentas
+toolboxWindow = Instance.new("Frame")
+toolboxWindow.Name = "YuriHub_ToolboxWindow"
+toolboxWindow.Size = UDim2.new(0, 290, 0, 290)
+toolboxWindow.Position = UDim2.new(0.5, 165, 0.5, -145)
+toolboxWindow.BackgroundColor3 = activeTheme.bg
+toolboxWindow.BorderSizePixel = 0; toolboxWindow.Active = true; toolboxWindow.Draggable = true; toolboxWindow.Visible = false; toolboxWindow.Parent = screenGui
+Instance.new("UICorner", toolboxWindow).CornerRadius = UDim.new(0, 12); registerTheme("bg", toolboxWindow, "BackgroundColor3")
+local tbStroke = Instance.new("UIStroke", toolboxWindow); tbStroke.Color = activeTheme.accent; tbStroke.Thickness = 1.4; registerTheme("accent", tbStroke, "Color")
+local tbTop = Instance.new("Frame"); tbTop.Size = UDim2.new(1, 0, 0, 38); tbTop.BackgroundColor3 = activeTheme.top; tbTop.BorderSizePixel = 0; tbTop.Parent = toolboxWindow
+Instance.new("UICorner", tbTop).CornerRadius = UDim.new(0, 12); registerTheme("top", tbTop, "BackgroundColor3")
+local tbTitle = Instance.new("TextLabel"); tbTitle.Size = UDim2.new(1, -84, 1, 0); tbTitle.Position = UDim2.new(0, 12, 0, 0); tbTitle.BackgroundTransparency = 1
+tbTitle.Text = "Caixa de Ferramentas"; tbTitle.TextColor3 = Color3.fromRGB(247, 238, 255); tbTitle.Font = Enum.Font.GothamBold; tbTitle.TextSize = 13; tbTitle.TextXAlignment = Enum.TextXAlignment.Left; tbTitle.Parent = tbTop
+local tbMin = Instance.new("TextButton"); tbMin.Size = UDim2.new(0, 26, 0, 26); tbMin.Position = UDim2.new(1, -62, 0.5, -13); tbMin.BackgroundColor3 = activeTheme.accentStrong; tbMin.Text = "-"; tbMin.TextColor3 = Color3.fromRGB(255, 255, 255); tbMin.Font = Enum.Font.GothamBold; tbMin.TextSize = 15; tbMin.Parent = tbTop; Instance.new("UICorner", tbMin).CornerRadius = UDim.new(0, 6)
+local tbClose = Instance.new("TextButton"); tbClose.Size = UDim2.new(0, 26, 0, 26); tbClose.Position = UDim2.new(1, -32, 0.5, -13); tbClose.BackgroundColor3 = Color3.fromRGB(139, 44, 118); tbClose.Text = "X"; tbClose.TextColor3 = Color3.fromRGB(255, 255, 255); tbClose.Font = Enum.Font.GothamBold; tbClose.TextSize = 12; tbClose.Parent = tbTop; Instance.new("UICorner", tbClose).CornerRadius = UDim.new(0, 6)
+local tbBody = Instance.new("Frame"); tbBody.Size = UDim2.new(1, -16, 1, -50); tbBody.Position = UDim2.new(0, 8, 0, 44); tbBody.BackgroundTransparency = 1; tbBody.Parent = toolboxWindow; Instance.new("UIListLayout", tbBody).Padding = UDim.new(0, 6)
 
-cwClose.MouseButton1Click:Connect(function()
-	playClick()
-	cartoonWindow.Visible = false
-end)
+local function addToolBtn(text, cb)
+	local b = Instance.new("TextButton"); b.Size = UDim2.new(1, 0, 0, 34); b.BackgroundColor3 = activeTheme.row; b.Text = text; b.TextColor3 = Color3.fromRGB(245, 235, 255); b.Font = Enum.Font.GothamBold; b.TextSize = 12; b.Parent = tbBody
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7); registerTheme("row", b, "BackgroundColor3")
+	b.MouseButton1Click:Connect(function() playClick(); cb() end)
+end
+addToolBtn("Abrir Explorer", function() renderExplorer(nil); exScroll.Visible = true; exPath.Visible = true; exBackBtn.Visible = true; explorerWindow.Size = UDim2.new(0, 340, 0, 360); explorerWindow.Visible = true end)
+addToolBtn("Copiar Posicao (Vector3)", function() local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart"); if r then local txt = string.format("%.2f, %.2f, %.2f", r.Position.X, r.Position.Y, r.Position.Z); if type(setclipboard) == "function" then pcall(setclipboard, txt) end; notify("Posicao copiada: " .. txt) end end)
+addToolBtn("Remover Neblina (NoFog)", function() Lighting.FogEnd = 1000000; Lighting.FogStart = 999999; notify("Neblina removida") end)
+addToolBtn("Resetar Personagem", function() local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.Health = 0 end end)
+addToolBtn("Limpar Visuais da Hub", function() clearHubWorkspaceVisuals(); notify("Visuais limpos") end)
+addToolBtn("Rejoin no Servidor", function() pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, player) end) end)
+tbMin.MouseButton1Click:Connect(function() playClick(); local c = tbBody.Visible; tbBody.Visible = not c; toolboxWindow.Size = c and UDim2.new(0, 290, 0, 38) or UDim2.new(0, 290, 0, 290) end)
+tbClose.MouseButton1Click:Connect(function() playClick(); toolboxWindow.Visible = false end)
 
 local visual = createPage("Visual")
 addSection(visual, "Temas da Hub")
 addButton(visual, "Tema: Lilas Neon", "Aplicar", function() applyTheme("lilas") end)
 addButton(visual, "Tema: Cyber Roxo", "Aplicar", function() applyTheme("cyber") end)
 addButton(visual, "Tema: Dark Contraste", "Aplicar", function() applyTheme("dark") end)
-addSection(visual, "Animacoes & Emotes R6")
-addButton(visual, "Janela: Cartoon Fall", "Abrir", function()
-	ensureCartoonController()
-	cwBody.Visible = true
-	cartoonWindow.Size = UDim2.new(0, 310, 0, 236)
-	cartoonWindow.Visible = true
-end)
+addSection(visual, "Janelas Flutuantes & Emotes R6")
+addButton(visual, "Janela: Cartoon Fall", "Abrir", function() ensureCartoonController(); cwBody.Visible = true; cartoonWindow.Size = UDim2.new(0, 310, 0, 236); cartoonWindow.Visible = true end)
+addButton(visual, "Janela: Explorer", "Abrir", function() renderExplorer(nil); exScroll.Visible = true; exPath.Visible = true; exBackBtn.Visible = true; explorerWindow.Size = UDim2.new(0, 340, 0, 360); explorerWindow.Visible = true end)
 for _, em in ipairs({ "wave", "dance", "dance2", "dance3", "cheer", "laugh", "point" }) do
 	addButton(visual, "Emote R6: /e " .. em, "Ativar", function() triggerR6Emote(em); notify("Emote /e " .. em) end)
 end
@@ -947,6 +952,7 @@ end)
 local config = createPage("Config")
 addSection(config, "Dispositivo & Som")
 addButton(config, "Dispositivo: " .. detectedDevice, "Reaplicar", applyDevicePreset)
+addButton(config, "Janela: Caixa de Ferramentas", "Abrir", function() tbBody.Visible = true; toolboxWindow.Size = UDim2.new(0, 290, 0, 290); toolboxWindow.Visible = true end)
 addToggle(config, "Som de clique sutil", true, function(on) soundEnabled = on end)
 addToggle(config, "Anti-AFK", false, setAntiAfk)
 addButton(config, "Self-Destroy (remover hub)", "Destruir", selfDestroyHub)
